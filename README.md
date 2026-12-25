@@ -19,7 +19,7 @@
 |---|---|
 | AppleScript 操作日历 App | 每条事件一次 IPC，十几条要等十几秒；日期字符串解析笨；**拿不到这个日历属于哪个账户** |
 | 生成 .ics 再导入 | 会弹导入对话框、重复导入就重复入库、落哪个日历不好控 |
-| EventKit（本方案） | 可以直接读 `calendar.source.sourceType`，判断这个日历到底是不是 iCloud——这是"手机能不能看到"的唯一可靠依据 |
+| EventKit（本方案） | 读回事件和账户信息，核对写入目标与时间 |
 
 ## 为什么必须打包成 .app
 
@@ -64,7 +64,7 @@ bash scripts/install.sh    # 装到 ~/.agents/skills/apple-calendar
 - `calendar`：日历 id 或名称。留空就用系统主日历（`defaultCalendarForNewEvents`）。先用 `bin/cal calendars` 看有哪些可选。
 - `timezone`：解析不带时区的时间时用这个。
 
-**要同步到 iPhone，就必须写 iCloud 日历。** `bin/cal calendars` 的返回里每条都有 `syncs_to_icloud`，写进 `false` 的本地日历只在电脑上能看到。
+需要 iCloud 同步时，请用 `bin/cal calendars` 核对账户名 `source` 和日历 ID。当前 `syncs_to_icloud` 只检测 CalDAV 类型，其他 CalDAV 账户也会返回 true。
 
 ## 命令
 
@@ -91,7 +91,7 @@ $CAL delete --id <事件ID>                          # 删除单条
       "all_day": false,
       "location": "XX 口腔",
       "notes": "带上次的片子",
-      "alarms": [-60],
+      "alarms": [60],
       "repeat": { "freq": "WEEKLY", "interval": 1, "count": 4 }
     }
   ]
@@ -103,7 +103,7 @@ $CAL delete --id <事件ID>                          # 删除单条
 - `repeat` 支持 `DAILY / WEEKLY / MONTHLY / YEARLY` + `interval / count / until / byday`。
 - `add` 会做去重：同一日历里已有同名、同开始时间（±1 分钟）的事件就跳过，返回在 `skipped` 里。
 
-判断成败看 JSON 的 `ok` 字段，别看退出码（wrapper 恒返回 0，因为 `open` 不传子进程退出码）。
+判断成败看 JSON 的 `ok` 字段，别看退出码（wrapper 可能返回 0，因为 `open` 不传子进程退出码）。
 
 ## 给 agent 用
 
